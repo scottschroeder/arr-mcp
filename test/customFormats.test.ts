@@ -50,13 +50,36 @@ const ask = (adapter: ServiceAdapter, opts: { id?: string; query?: string; detai
 const SONARR_FORMATS =
     '<<untrusted:sonarr.customFormats>>1080p WEB-DL, 5.1 Surround, Amazon Enhancement, AMZN, Dolby Digital +, WEB Tier 01, WEB-DL Tier 2<</>>';
 
-describe('custom formats of the file in get_media_details', () => {
+const FILE_METADATA_KEYS = [
+    'dateAdded',
+    'qualityCutoffNotMet',
+    'runTime',
+    'subtitles',
+    'audioStreamCount',
+    'customFormats',
+    'customFormatScore'
+] as const;
+
+describe('file metadata and custom formats in get_media_details', () => {
     it.each([{ id: '15' }, { query: series.title }])('carries them on each Sonarr episode at full, asked by %o', async form => {
         const details = await ask(new SonarrAdapter(config, serve(sonarrRoutes).impl), { ...form, detail: 'full' });
-        expect(details.episodes?.find(e => e.id === 831)).toMatchObject({ customFormats: SONARR_FORMATS, customFormatScore: 383680 });
+        expect(details.degraded).toBeUndefined();
+        expect(details.episodes?.find(e => e.id === 831)).toMatchObject({
+            episodeFileId: 12481,
+            audioLanguages: 'eng',
+            dateAdded: '2026-01-27T15:01:00Z',
+            sizeBytes: 3716931111,
+            quality: 'WEBDL-1080p',
+            qualityCutoffNotMet: true,
+            runTime: '57:31',
+            subtitles: 'eng',
+            audioStreamCount: 1,
+            customFormats: SONARR_FORMATS,
+            customFormatScore: 383680
+        });
     });
 
-    it('leaves the formats out when none matched, and keeps the score of 0 (Whisparr)', async () => {
+    it('leaves empty formats and subtitles out, and keeps the score of 0 (Whisparr)', async () => {
         const files = fixture('whisparr/episodefile') as { id: number; seriesId: number }[];
         const site = (fixture('whisparr/series') as { id: number }[]).find(s => s.id === files[0]!.seriesId)!;
         const scene = { ...(fixture('whisparr/episode') as object[])[0], hasFile: true, episodeFileId: files[0]!.id };
@@ -64,17 +87,34 @@ describe('custom formats of the file in get_media_details', () => {
             config,
             serve({ [`/api/v3/series/${site.id}`]: site, '/api/v3/episode': [scene], '/api/v3/episodefile': files }).impl
         );
-        const row = (await ask(adapter, { id: String(site.id), detail: 'full' })).episodes?.[0];
-        expect(row).toMatchObject({ customFormatScore: 0 });
+        const details = await ask(adapter, { id: String(site.id), detail: 'full' });
+        expect(details.degraded).toBeUndefined();
+        const row = details.episodes?.[0];
+        expect(row).toMatchObject({
+            dateAdded: '2023-12-13T17:15:49Z',
+            sizeBytes: 248464078,
+            quality: 'WEBDL-720p',
+            qualityCutoffNotMet: true,
+            runTime: '46:09',
+            audioStreamCount: 1,
+            customFormatScore: 0
+        });
         expect(row).not.toHaveProperty('customFormats');
+        expect(row).not.toHaveProperty('subtitles');
     });
 
     it.each([{ id: '1729' }, { query: film.title }])('carries them on a Radarr film at full, asked by %o', async form => {
         const details = await ask(new RadarrAdapter(config, serve(radarrRoutes).impl), { ...form, detail: 'full' });
         expect(details).toMatchObject({
+            dateAdded: '2026-10-09T21:49:00Z',
+            qualityCutoffNotMet: false,
+            runTime: '2:06:07',
+            audioStreamCount: 1,
             customFormatScore: 928060,
             customFormats: expect.stringMatching(/^<<untrusted:radarr\.customFormats>>2160p WEB-DL, .*WEB-DL Tier 2<<\/>>$/)
         });
+        expect(details.subtitles).toMatch(/^eng\/ara\//);
+        expect(details.subtitles).not.toContain('eng/eng');
     });
 
     it('still answers by title when the film read fails', async () => {
@@ -83,10 +123,17 @@ describe('custom formats of the file in get_media_details', () => {
         expect(details).not.toHaveProperty('customFormatScore');
     });
 
-    it.each(['minimal', 'standard'] as const)('adds nothing at %s, and no extra read by title', async detail => {
+    it.each(['minimal', 'standard'] as const)('adds nothing at %s, and no extra file reads', async detail => {
+        for (const form of [{ id: '15' }, { query: series.title }]) {
+            const { impl, seen } = serve(sonarrRoutes);
+            const result = await ask(new SonarrAdapter(config, impl), { ...form, detail });
+            expect(result.episodes).toBeUndefined();
+            expect(seen).not.toContain('/api/v3/episodefile');
+        }
         for (const form of [{ id: '1729' }, { query: film.title }]) {
             const { impl, seen } = serve(radarrRoutes);
-            expect(JSON.stringify(await ask(new RadarrAdapter(config, impl), { ...form, detail }))).not.toContain('customFormat');
+            const result = await ask(new RadarrAdapter(config, impl), { ...form, detail });
+            for (const key of FILE_METADATA_KEYS) expect(result).not.toHaveProperty(key);
             if ('query' in form) expect(seen).not.toContain('/api/v3/movie/1729');
         }
     });
@@ -94,7 +141,9 @@ describe('custom formats of the file in get_media_details', () => {
     it('stays out of the tools that read episodes for their own use', async () => {
         const details = await new SonarrAdapter(config, serve(sonarrRoutes).impl).getMediaDetails('15', { includeEpisodes: true, episodeLimit: 5 });
         expect(details.episodes).toHaveLength(5);
-        expect(JSON.stringify(details)).not.toContain('customFormat');
+        for (const key of [...FILE_METADATA_KEYS, 'sizeBytes', 'quality']) {
+            expect(details.episodes?.[0]).not.toHaveProperty(key);
+        }
     });
 });
 

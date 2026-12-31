@@ -1592,24 +1592,36 @@ stream, so a file with six English tracks reaches them as
 and first-seen order kept, so the primary track stays first and `ger/eng` still
 means what it looks like. It does not give the number of streams.
 
-### Which custom formats a file matches
+### File metadata and custom formats
 
-At `detail: "full"`, a file from Radarr, Sonarr or Whisparr also carries
-`customFormats`, the names of the custom formats it matches, comma-joined, and
-`customFormatScore`, what they add up to in the item's quality profile. They sit
-on each episode row for a series and on the record itself for a film, by title
-as well as by `service` and `id`. By title a film costs one extra read, because
-Radarr's film list leaves the formats out.
+At `detail: "full"`, a file from Radarr, Sonarr or Whisparr carries its full
+file metadata on each episode row for a series and on the record itself for a
+film, by title as well as by `service` and `id` (by title a film costs one
+extra read, because Radarr's film list leaves custom formats and some file
+fields out):
 
-`customFormats` is absent when the file matches none, while a score of 0 is
-still reported. Both are absent when there is no file.
+| Field | Meaning |
+| --- | --- |
+| `dateAdded` | When the *arr imported this file, ISO 8601 |
+| `sizeBytes` | File size in bytes (per episode; films already carry it at lower detail) |
+| `quality` | Quality label such as `WEBDL-1080p` (per episode; films already carry it at lower detail) |
+| `qualityCutoffNotMet` | `true` when the file is still below the profile's quality cutoff, `false` when it meets it |
+| `runTime` | File duration from `mediaInfo`, e.g. `57:31` or `1:45:15` |
+| `subtitles` | Subtitle track languages from `mediaInfo`, deduplicated and slash-joined like `audioLanguages`, absent when none |
+| `audioStreamCount` | Number of audio streams from `mediaInfo` |
+| `customFormats` | Names of matching custom formats, comma-joined and fenced; absent when none matched |
+| `customFormatScore` | Total custom format score in the item's quality profile; `0` is still reported |
 
-`get_instance_options` at `detail: "full"` has the profile's side: the score a
-release needs, and the score upgrades stop at.
+All of these are absent when there is no file, and omitted below `detail: "full"`
+to keep `minimal` and `standard` responses compact. `get_instance_options` at
+`detail: "full"` has the profile's side: the score a release needs, and the
+score upgrades stop at.
 
-On Sonarr and Whisparr it needs a second read of episode files; if that read
-fails, only this field is lost. Unlike the free text beside it, the value is not
-fenced, so it can be matched against.
+On Sonarr and Whisparr, episode file metadata comes from a second
+`/api/v3/episodefile` read. If that read fails, the episode list still returns
+and `degraded` names `<service>:episodefiles` (for example
+`sonarr:episodefiles` or `sonarr/4k:episodefiles`), so callers can tell a
+degraded file read from episodes that genuinely have no `mediaInfo`.
 
 ### What a cleanup service is about to do to it
 

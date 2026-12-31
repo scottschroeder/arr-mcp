@@ -33,7 +33,7 @@ import { findArrBlocklistEntry, readArrBlocklist, removeArrBlocklistItem } from 
 import { readSeedCriteria } from './arrSeedCriteria.ts';
 import { findArrReleases, grabArrRelease } from './arrRelease.ts';
 import { readArrWanted } from './arrWanted.ts';
-import { readAudioLanguages, readFileFormats, type RawFileFormats, type RawMediaInfo } from './arrMediaInfo.ts';
+import { readAudioLanguages, readFileDetails, type RawFileDetails } from './arrMediaInfo.ts';
 import { flattenRatings, toMergedRatings, type RawRating } from './arrRatings.ts';
 import { arrRecentLogs, arrStartLibraryScan } from './arrSystem.ts';
 import {
@@ -120,7 +120,7 @@ type RawMovie = {
     images?: RawImage[] | null;
     added?: string | null;
     tags?: number[] | null;
-    movieFile?: { path?: string; size?: number; quality?: { quality?: { name?: string } }; mediaInfo?: RawMediaInfo } & RawFileFormats;
+    movieFile?: { path?: string } & RawFileDetails;
 };
 
 /**
@@ -364,11 +364,11 @@ export class RadarrAdapter
             ...(m.status === undefined ? {} : { status: m.status }),
             ...(m.hasFile === undefined ? {} : { hasFile: m.hasFile }),
             ...(audioLanguages === undefined ? {} : { audioLanguages }),
-            ...(opts?.includeFormats === true ? readFileFormats(this.id, m.movieFile) : {}),
+            ...(opts?.includeFileDetails === true ? readFileDetails(this.id, m.movieFile) : {}),
             ...(m.movieFile?.size === undefined ? {} : { sizeBytes: m.movieFile.size }),
-            ...(m.movieFile?.quality?.quality?.name === undefined
-                ? {}
-                : { quality: m.movieFile.quality.quality.name }),
+            ...(typeof m.movieFile?.quality?.quality?.name === 'string' && m.movieFile.quality.quality.name !== ''
+                ? { quality: m.movieFile.quality.quality.name }
+                : {}),
             ...(m.path === undefined ? {} : { path: fenceText(m.path, { service: this.id, field: 'path' }) }),
             ...(tagNames === undefined ? {} : { tags: tagLabels(m.tags, tagNames) }),
             ids: {
@@ -486,9 +486,9 @@ export class RadarrAdapter
                 )),
                 ...(m.path === undefined ? {} : { path: fenceText(m.path, { service: this.id, field: 'path' }) }),
                 ...(m.added === undefined || m.added === null ? {} : { addedAt: m.added }),
-                ...(m.movieFile?.quality?.quality?.name === undefined
-                    ? {}
-                    : { quality: m.movieFile.quality.quality.name }),
+                ...(typeof m.movieFile?.quality?.quality?.name === 'string' && m.movieFile.quality.quality.name !== ''
+                    ? { quality: m.movieFile.quality.quality.name }
+                    : {}),
                 ...(m.movieFile?.size === undefined ? {} : { sizeBytes: m.movieFile.size })
             },
             ...((r => (r === undefined ? {} : { ratings: r }))(toMergedRatings(flattenRatings(m.ratings)))),

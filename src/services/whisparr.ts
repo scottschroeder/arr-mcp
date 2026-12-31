@@ -448,9 +448,9 @@ export class WhisparrAdapter
 
         if (!opts.includeEpisodes) return base;
 
-        const [episodes, files] = await Promise.all([
+        const [episodes, fileRead] = await Promise.all([
             this.http.get<RawEpisode[]>(`/api/v3/episode?seriesId=${encodeURIComponent(id)}`),
-            fileFactsById(this.http, this.id, id, opts.includeFormats === true)
+            fileFactsById(this.http, this.id, id, opts.includeFileDetails === true)
         ]);
         const shaped = applyLimit(
             episodes.filter((e): e is RawEpisode & { id: number } => typeof e.id === 'number'),
@@ -460,7 +460,7 @@ export class WhisparrAdapter
         return {
             ...base,
             episodes: shaped.items.map(e => {
-                const file = e.episodeFileId === undefined ? undefined : files.get(e.episodeFileId);
+                const file = e.episodeFileId === undefined ? undefined : fileRead.files.get(e.episodeFileId);
                 return {
                     id: e.id,
                     season: e.seasonNumber ?? 0,
@@ -479,7 +479,8 @@ export class WhisparrAdapter
                 };
             }),
             episodeCount: shaped.total,
-            episodesTruncated: shaped.truncated
+            episodesTruncated: shaped.truncated,
+            ...(fileRead.degraded ? { degraded: [`${this.id}:episodefiles`] } : {})
         };
     }
 

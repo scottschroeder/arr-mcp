@@ -165,7 +165,13 @@ const CONTRACTS: Record<string, ServiceContract> = {
                     'ratings',
                     'genres',
                     'movieFile.size',
-                    'movieFile.quality.quality.name'
+                    'movieFile.dateAdded',
+                    'movieFile.quality.quality.name',
+                    'movieFile.qualityCutoffNotMet',
+                    'movieFile.mediaInfo.audioLanguages',
+                    'movieFile.mediaInfo.audioStreamCount',
+                    'movieFile.mediaInfo.runTime',
+                    'movieFile.mediaInfo.subtitles'
                 ]
             },
             { fixture: 'test/fixtures/radarr/movie-lookup.json', fields: ['title', 'tmdbId'] },
@@ -306,7 +312,20 @@ const CONTRACTS: Record<string, ServiceContract> = {
                 path: '/api/v3/episodefile',
                 method: 'get',
                 fixture: 'test/fixtures/sonarr/episodefile.json',
-                fields: ['id', 'seasonNumber', 'size', 'customFormats.name', 'customFormatScore']
+                fields: [
+                    'id',
+                    'seasonNumber',
+                    'size',
+                    'dateAdded',
+                    'quality.quality.name',
+                    'qualityCutoffNotMet',
+                    'customFormats.name',
+                    'customFormatScore',
+                    'mediaInfo.audioLanguages',
+                    'mediaInfo.audioStreamCount',
+                    'mediaInfo.runTime',
+                    'mediaInfo.subtitles'
+                ]
             },
             { fixture: 'test/fixtures/sonarr/series-lookup.json', fields: ['title', 'tvdbId'] },
             {
@@ -381,7 +400,20 @@ const CONTRACTS: Record<string, ServiceContract> = {
                 path: '/api/v3/episodefile',
                 method: 'get',
                 fixture: 'test/fixtures/whisparr/episodefile.json',
-                fields: ['id', 'seasonNumber', 'size', 'customFormats', 'customFormatScore']
+                fields: [
+                    'id',
+                    'seasonNumber',
+                    'size',
+                    'dateAdded',
+                    'quality.quality.name',
+                    'qualityCutoffNotMet',
+                    'customFormats',
+                    'customFormatScore',
+                    'mediaInfo.audioLanguages',
+                    'mediaInfo.audioStreamCount',
+                    'mediaInfo.runTime',
+                    'mediaInfo.subtitles'
+                ]
             },
             {
                 // Flat fields only. Unlike Sonarr's, a Whisparr queue record

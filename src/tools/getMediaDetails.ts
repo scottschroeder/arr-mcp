@@ -12,7 +12,7 @@ import { logger } from '../core/logger.ts';
 import { enrichWithImdb } from '../metadata/enrich.ts';
 import { SeerrAdapter } from '../services/seerr.ts';
 import type { ImdbDataset } from '../metadata/imdbDataset.ts';
-import { hasMediaDetails, type CleanupStatus, type EpisodeSummary, type FileFormats, type MediaDetails, type SearchHit, type ServiceAdapter } from '../services/types.ts';
+import { hasMediaDetails, type CleanupStatus, type EpisodeSummary, type FileDetails, type MediaDetails, type SearchHit, type ServiceAdapter } from '../services/types.ts';
 import { removalSentence, upcomingSentence, withCleanup } from './cleanupStatus.ts';
 import type { LibraryLoader } from './library.ts';
 import { buildSearchMedia, searchLine } from './searchMedia.ts';
@@ -41,7 +41,7 @@ export async function buildGetMediaDetails(
     const details = await adapter.getMediaDetails(opts.id, {
         includeEpisodes: opts.detail === 'full',
         episodeLimit: opts.limit,
-        includeFormats: opts.detail === 'full'
+        includeFileDetails: opts.detail === 'full'
     });
 
     // A single-item array through the same function the library uses, so one
@@ -119,10 +119,13 @@ type MatchCandidate = Pick<FilmOrSeries, 'kind' | 'title' | 'year' | 'ids'> & {
     acquisition?: { service: string; id?: string };
 };
 
-export type ResolvedMediaDetails = FilmOrSeries & FileFormats & {
+export type ResolvedMediaDetails = FilmOrSeries & FileDetails & {
     episodes?: EpisodeSummary[];
     episodeCount?: number;
     episodesTruncated?: boolean;
+    /** Secondary reads that failed while assembling the detail record, e.g.
+     *  `sonarr:episodefiles`. Absent when every read succeeded. */
+    degraded?: string[];
     /**
      * Set when other films or series matched the title as well as this one
      * did: the same tier of exact, prefix or substring, on any of their names.
@@ -279,20 +282,26 @@ export async function buildResolvedMediaDetails(
     if (adapter === undefined || !hasMediaDetails(adapter)) return best;
 
     try {
-        const raw = await adapter.getMediaDetails(id, { includeEpisodes: true, episodeLimit: opts.limit, includeFormats: true });
+        const raw = await adapter.getMediaDetails(id, { includeEpisodes: true, episodeLimit: opts.limit, includeFileDetails: true });
         return {
             ...best,
             ...(raw.customFormats === undefined ? {} : { customFormats: raw.customFormats }),
             ...(raw.customFormatScore === undefined ? {} : { customFormatScore: raw.customFormatScore }),
+            ...(raw.dateAdded === undefined ? {} : { dateAdded: raw.dateAdded }),
+            ...(raw.qualityCutoffNotMet === undefined ? {} : { qualityCutoffNotMet: raw.qualityCutoffNotMet }),
+            ...(raw.runTime === undefined ? {} : { runTime: raw.runTime }),
+            ...(raw.subtitles === undefined ? {} : { subtitles: raw.subtitles }),
+            ...(raw.audioStreamCount === undefined ? {} : { audioStreamCount: raw.audioStreamCount }),
             ...(raw.episodes === undefined ? {} : { episodes: raw.episodes }),
             ...(raw.episodeCount === undefined ? {} : { episodeCount: raw.episodeCount }),
-            ...(raw.episodesTruncated === undefined ? {} : { episodesTruncated: raw.episodesTruncated })
+            ...(raw.episodesTruncated === undefined ? {} : { episodesTruncated: raw.episodesTruncated }),
+            ...(raw.degraded === undefined || raw.degraded.length === 0 ? {} : { degraded: raw.degraded })
         };
     } catch (err) {
-        // The merged record *is* the answer here; episodes and formats are the
-        // extra. A service that will not give them must not turn a good answer
-        // into an error the caller reads as "no such title".
-        logger.warn({ service, err }, 'detail read failed; answering without episodes or custom formats');
+        // The merged record *is* the answer here; episodes and file details are
+        // the extra. A service that will not give them must not turn a good
+        // answer into an error the caller reads as "no such title".
+        logger.warn({ service, err }, 'detail read failed; answering without episodes or file details');
         return best;
     }
 }
@@ -456,6 +465,11 @@ export function registerGetMediaDetails(
                             ? `, ${result.episodeCount} episode(s). Ask for detail: full to list them.`
                             : `, ${result.episodes.length} of ${result.episodeCount} episode(s).`);
 
+            const degradedNote =
+                result.degraded !== undefined && result.degraded.length > 0
+                    ? ` Degraded: ${result.degraded.join(', ')}; file metadata unavailable.`
+                    : '';
+
             const cleanup = 'cleanup' in result ? (result.cleanup as CleanupStatus) : undefined;
             const cleanupNote =
                 cleanup === undefined
@@ -470,7 +484,11 @@ export function registerGetMediaDetails(
                 : undefined;
             const answer = 'display' in result ? withoutDisplay(result) : result;
             const others = 'candidates' in result ? (result.candidates ?? []) : [];
-            const text = listText(summary + cleanupNote, [recordLine(result), ...others.map(c => `also matched ${libraryLine(c)}`)], line => line);
+            const text = listText(
+                summary + degradedNote + cleanupNote,
+                [recordLine(result), ...others.map(c => `also matched ${libraryLine(c)}`)],
+                line => line
+            );
 
             return withCards({ content: [{ type: 'text' as const, text }], structuredContent: answer }, cards);
         }

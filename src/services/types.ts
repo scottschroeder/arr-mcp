@@ -1356,14 +1356,28 @@ export interface IssueCapable {
     getIssues(opts: { limit: number }): Promise<MediaIssue[]>;
 }
 
-/** Read only with `includeFormats`, which `get_media_details` sends at `detail: "full"`. */
+/** Custom format match summary carried by files and candidate releases at `detail: "full"`. */
 export type FileFormats = {
-    /** The names of the custom formats the file matches, comma-joined and fenced. */
+    /** The names of the custom formats matched, comma-joined and fenced. */
     customFormats?: string;
     customFormatScore?: number;
 };
 
-export type EpisodeSummary = FileFormats & {
+/** Read only with `includeFileDetails`, which `get_media_details` sends at `detail: "full"`. */
+export type FileDetails = FileFormats & {
+    /** When the *arr imported this file, ISO 8601. */
+    dateAdded?: string;
+    /** True when the file on disk is still below the quality profile's cutoff. */
+    qualityCutoffNotMet?: boolean;
+    /** File duration reported by mediaInfo, e.g. `57:31` or `1:45:15`. */
+    runTime?: string;
+    /** Subtitle track languages read off the file, deduplicated and slash-joined, e.g. `eng/fre`. */
+    subtitles?: string;
+    /** Number of audio streams on the file reported by mediaInfo. */
+    audioStreamCount?: number;
+};
+
+export type EpisodeSummary = FileDetails & {
     id: number;
     season: number;
     episode: number;
@@ -1377,6 +1391,10 @@ export type EpisodeSummary = FileFormats & {
      *  `jpn/eng`. Absent when there is no file, or when the service has no
      *  media info for one. */
     audioLanguages?: string;
+    /** File size in bytes, read with `includeFileDetails` (`detail: "full"`). */
+    sizeBytes?: number;
+    /** Quality name of the episode file, e.g. `WEBDL-1080p`, read with `includeFileDetails` (`detail: "full"`). */
+    quality?: string;
 };
 
 /**
@@ -1389,8 +1407,8 @@ export type EpisodeSummary = FileFormats & {
  */
 type SeasonMonitoring = { season: number; monitored: boolean };
 
-/** The formats on the record itself are a film's; a series has them per episode. */
-export type MediaDetails = FileFormats & {
+/** File details on the record itself are a film's; a series has them per episode. */
+export type MediaDetails = FileDetails & {
     service: string;
     kind: 'movie' | 'series' | 'item' | 'artist' | 'book';
     id: string;
@@ -1417,6 +1435,9 @@ export type MediaDetails = FileFormats & {
     episodes?: EpisodeSummary[];
     episodeCount?: number;
     episodesTruncated?: boolean;
+    /** Secondary reads that failed while assembling the detail record, e.g.
+     *  `sonarr:episodefiles`. Absent when every read succeeded. */
+    degraded?: string[];
     /** Artists only. The albums under the artist, and the count of them. */
     albums?: AlbumSummary[];
     albumCount?: number;
@@ -1459,8 +1480,8 @@ export type AlbumSummary = {
 export type MediaDetailsOptions = {
     includeEpisodes: boolean;
     episodeLimit: number;
-    /** Adds `FileFormats`. Off unless asked, so the tools that read episodes for their own use do not grow. */
-    includeFormats?: boolean;
+    /** Adds `FileDetails` (and per-episode `sizeBytes` and `quality`). Off unless asked, so the tools that read episodes for their own use do not grow. */
+    includeFileDetails?: boolean;
 };
 
 export interface MediaDetailCapable {
