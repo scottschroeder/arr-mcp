@@ -212,6 +212,28 @@ const CONTRACTS: Record<string, ServiceContract> = {
                 method: 'get',
                 fixture: 'test/fixtures/radarr/log.json',
                 fields: ['records.time', 'records.level', 'records.logger', 'records.message', 'records.exceptionType']
+            },
+            {
+                path: '/api/v3/release',
+                method: 'get',
+                fixture: 'test/fixtures/radarr/release.json',
+                fields: [
+                    'guid',
+                    'indexerId',
+                    'indexer',
+                    'title',
+                    'size',
+                    'seeders',
+                    'age',
+                    'quality.quality.name',
+                    'protocol',
+                    'languages.name',
+                    'customFormats',
+                    'customFormats.name',
+                    'customFormatScore',
+                    'rejected',
+                    'rejections'
+                ]
             }
             // No `queue` entry: the queue was empty at capture time, and an
             // empty array confirms nothing. Add it when something is downloading.
@@ -323,6 +345,28 @@ const CONTRACTS: Record<string, ServiceContract> = {
                 method: 'get',
                 fixture: 'test/fixtures/sonarr/blocklist.json',
                 fields: ['records.id', 'records.seriesId', 'records.sourceTitle', 'records.date', 'records.indexer', 'records.message']
+            },
+            {
+                path: '/api/v3/release',
+                method: 'get',
+                fixture: 'test/fixtures/sonarr/release.json',
+                fields: [
+                    'guid',
+                    'indexerId',
+                    'indexer',
+                    'title',
+                    'size',
+                    'seeders',
+                    'age',
+                    'quality.quality.name',
+                    'protocol',
+                    'languages.name',
+                    'customFormats',
+                    'customFormats.name',
+                    'customFormatScore',
+                    'rejected',
+                    'rejections'
+                ]
             }
         ]
     },
@@ -544,7 +588,7 @@ const CONTRACTS: Record<string, ServiceContract> = {
                 path: '/api/v1/release',
                 method: 'get',
                 fixture: 'test/fixtures/lidarr/release.json',
-                fields: ['guid', 'indexerId', 'indexer', 'title', 'size', 'seeders', 'age', 'quality.quality.name', 'protocol', 'rejected', 'rejections']
+                fields: ['guid', 'indexerId', 'indexer', 'title', 'size', 'seeders', 'age', 'quality.quality.name', 'protocol', 'customFormats', 'customFormatScore', 'rejected', 'rejections']
             },
             {
                 // Read before an album's release search, to check the album is

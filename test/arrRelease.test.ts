@@ -197,7 +197,50 @@ describe('findArrReleases', () => {
         expect(unfenced(release?.rejections?.[0] ?? '')).toBe('Unable to parse release');
     });
 
-    it('maps languages from the array-of-objects shape to a single name', async () => {
+    it.each([
+        {
+            case: 'single language',
+            raw: [{ id: 1, name: 'English' }],
+            language: 'English',
+            languages: ['English']
+        },
+        {
+            case: 'multi-language release',
+            raw: [{ id: 1, name: 'English' }, { id: 2, name: 'French' }],
+            language: 'English',
+            languages: ['English', 'French']
+        },
+        {
+            case: 'duplicates, whitespace and null entries',
+            raw: [
+                { id: 0, name: null },
+                { id: 2, name: ' French ' },
+                { id: 0, name: '' },
+                { id: 2, name: 'French' },
+                { id: 1, name: 'English' }
+            ],
+            language: 'French',
+            languages: ['French', 'English']
+        },
+        {
+            case: 'empty language array',
+            raw: [],
+            language: undefined,
+            languages: undefined
+        },
+        {
+            case: 'null languages field',
+            raw: null,
+            language: undefined,
+            languages: undefined
+        },
+        {
+            case: 'omitted languages field',
+            raw: undefined,
+            language: undefined,
+            languages: undefined
+        }
+    ])('maps languages ($case) preserving full list and first-language compatibility', async ({ raw, language, languages }) => {
         const [release] = await findArrReleases(
             http(async () =>
                 json([
@@ -205,18 +248,85 @@ describe('findArrReleases', () => {
                         guid: 'abc',
                         indexerId: 3,
                         indexer: 'Indexer 2',
-                        title: 'Some.Movie.2024',
-                        languages: [{ id: 1, name: 'English' }],
+                        title: 'Some.Show.S01E01',
+                        ...(raw === undefined ? {} : { languages: raw }),
                         rejected: false,
                         rejections: []
                     }
                 ])
             ),
-            'radarr',
-            'movie',
-            { id: '340' }
+            'sonarr',
+            'series',
+            { id: '15', episode: '901' }
         );
-        expect(release?.language).toBe('English');
+        expect(release?.language).toBe(language);
+        expect(release?.languages).toEqual(languages);
+    });
+
+    it.each([
+        {
+            case: 'matched custom formats with positive score',
+            extra: {
+                customFormats: [{ id: 1, name: 'HDR10' }, { id: 2, name: 'REMUX' }],
+                customFormatScore: 100
+            },
+            customFormats: '<<untrusted:sonarr.customFormats>>HDR10, REMUX<</>>',
+            customFormatScore: 100
+        },
+        {
+            case: 'negative custom format score',
+            extra: {
+                customFormats: [{ id: 3, name: 'LQ' }],
+                customFormatScore: -10000
+            },
+            customFormats: '<<untrusted:sonarr.customFormats>>LQ<</>>',
+            customFormatScore: -10000
+        },
+        {
+            case: 'zero score with no matched formats',
+            extra: {
+                customFormats: [],
+                customFormatScore: 0
+            },
+            customFormats: undefined,
+            customFormatScore: 0
+        },
+        {
+            case: 'null and blank format names filtered out',
+            extra: {
+                customFormats: [{ id: 1, name: null }, { id: 2, name: '' }, { id: 3, name: 'WEB-DL' }],
+                customFormatScore: 50
+            },
+            customFormats: '<<untrusted:sonarr.customFormats>>WEB-DL<</>>',
+            customFormatScore: 50
+        },
+        {
+            case: 'omitted custom format fields',
+            extra: {},
+            customFormats: undefined,
+            customFormatScore: undefined
+        }
+    ])('maps candidate custom formats and score ($case)', async ({ extra, customFormats, customFormatScore }) => {
+        const [release] = await findArrReleases(
+            http(async () =>
+                json([
+                    {
+                        guid: 'abc',
+                        indexerId: 3,
+                        indexer: 'Indexer 2',
+                        title: 'Some.Show.S01E01',
+                        rejected: false,
+                        rejections: [],
+                        ...extra
+                    }
+                ])
+            ),
+            'sonarr',
+            'series',
+            { id: '15', episode: '901' }
+        );
+        expect(release?.customFormats).toBe(customFormats);
+        expect(release?.customFormatScore).toBe(customFormatScore);
     });
 
     it('leaves seeders undefined for a usenet release rather than defaulting it to zero', async () => {

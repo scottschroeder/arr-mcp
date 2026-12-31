@@ -148,7 +148,9 @@ describe('LidarrAdapter search and grab', () => {
 
         expect(rows.map(r => r.protocol)).toEqual(['usenet', 'usenet', 'torrent', 'usenet', 'torrent']);
         expect(rows.map(r => r.rejected)).toEqual([false, false, false, true, true]);
-        expect(rows[0]).toMatchObject({ service: 'lidarr', guid: 'lidarr-guid-1', indexerId: 101, sizeBytes: 100_000_000, quality: 'Quality 1' });
+        expect(rows[0]).toMatchObject({ service: 'lidarr', guid: 'lidarr-guid-1', indexerId: 101, sizeBytes: 100_000_000, quality: 'Quality 1', customFormatScore: 0 });
+        expect(rows[0]).not.toHaveProperty('customFormats');
+        expect(rows[0]).not.toHaveProperty('languages');
         expect(unfenced(rows[0]?.title ?? '')).toBe('lidarr item 1');
         expect(rows[0]?.seeders).toBeUndefined();
         expect(rows[2]?.seeders).toBe(23);

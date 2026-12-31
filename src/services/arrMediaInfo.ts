@@ -39,14 +39,15 @@ export function readAudioLanguages(info: RawMediaInfo | undefined): string | und
     return joined === '' ? undefined : joined;
 }
 
-/** The custom format fields every *arr puts on a file. */
+/** The custom format fields every *arr puts on a file or candidate release. */
 export type RawFileFormats = { customFormats?: { name?: string | null }[] | null; customFormatScore?: number };
 
 /**
- * The custom formats a file matches and the score they add up to. One fenced
- * string rather than a list: a file can match a dozen formats, and a fence
- * around each name would cost more than the names. No formats is absent, but a
- * score of 0 is kept, because it is what a profile's limits are compared with.
+ * The custom formats a file or candidate release matches and the score they
+ * add up to. One fenced string rather than a list: a release can match a dozen
+ * formats, and a fence around each name would cost more than the names. No
+ * formats is absent, but a score of 0 is kept, because it is what a profile's
+ * limits are compared with.
  */
 export function readFileFormats(service: string, file: RawFileFormats | undefined): FileFormats {
     const names = (file?.customFormats ?? []).map(f => f.name ?? '').filter(name => name !== '');

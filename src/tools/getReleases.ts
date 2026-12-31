@@ -26,9 +26,11 @@ type GetReleasesResult = {
  * the same name, useful only to grab_release, not to reading. `516 of
  * 516 rejected` (a real capture) can also mean 516 rejection strings, which
  * is most of this response's weight, so `rejections` is trimmed alongside
- * them below `full`; `rejected` alone survives. `minimal` keeps only what a
- * quick scan needs: what it is, where it came from, and whether it was
- * rejected.
+ * them below `full`; `rejected` alone survives. `customFormats` and
+ * `customFormatScore` answer how the quality profile scored each candidate,
+ * trimmed below `full` for the same reason get_history and get_media_details
+ * gate them there. `minimal` keeps only what a quick scan needs: what it is,
+ * where it came from, and whether it was rejected.
  */
 const project = (r: ReleaseCandidate, detail: DetailLevel): ReleaseCandidate => {
     if (detail === 'minimal') {
@@ -41,7 +43,14 @@ const project = (r: ReleaseCandidate, detail: DetailLevel): ReleaseCandidate => 
         };
     }
     if (detail === 'full') return r;
-    const { guid: _guid, indexerId: _indexerId, rejections: _rejections, ...rest } = r;
+    const {
+        guid: _guid,
+        indexerId: _indexerId,
+        rejections: _rejections,
+        customFormats: _customFormats,
+        customFormatScore: _customFormatScore,
+        ...rest
+    } = r;
     return rest;
 };
 

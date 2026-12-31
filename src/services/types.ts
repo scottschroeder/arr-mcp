@@ -1020,8 +1020,15 @@ export type ReleaseCandidate = {
     downloads?: number;
     age?: number;
     quality?: string;
+    /** First language from `languages`, kept for compatibility; Shelfmark sets only this field. */
     language?: string;
+    /** All languages the *arr parsed for the candidate release (e.g. `['English', 'French']` on a multi-language release). Absent when none are reported. */
+    languages?: string[];
     protocol?: string;
+    /** The custom formats the candidate release matches, comma-joined and fenced (same shape as `FileFormats.customFormats`). Absent when none matched; trimmed below `detail: full`. */
+    customFormats?: string;
+    /** The candidate release's custom format score against the current quality profile, before import. Distinct from an installed file's `FileFormats.customFormatScore` and a recorded history score. Kept at 0 when reported; trimmed below `detail: full`. */
+    customFormatScore?: number;
     rejected: boolean;
     /** Fenced. Always set by the adapter; optional here only so get_releases
      *  can trim it below `detail: full`: `rejected` alone survives at

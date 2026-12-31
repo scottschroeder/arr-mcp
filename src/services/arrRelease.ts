@@ -2,6 +2,7 @@ import { sanitizeGuid, fencer } from '../core/fence.ts';
 import type { ServiceHttp } from '../core/http.ts';
 import { ServiceError } from '../core/errors.ts';
 import { arrItemId } from './arrCommands.ts';
+import { readFileFormats, type RawFileFormats } from './arrMediaInfo.ts';
 import { protocolName } from './arrRecord.ts';
 import type { ReleaseCandidate, ReleaseScope } from './types.ts';
 
@@ -16,9 +17,9 @@ import type { ReleaseCandidate, ReleaseScope } from './types.ts';
  */
 export const RELEASE_SEARCH_TIMEOUT_MS = 120_000;
 
-type RawLanguage = { id?: number; name?: string };
+type RawLanguage = { id?: number; name?: string | null };
 
-type RawRelease = {
+type RawRelease = RawFileFormats & {
     guid?: string;
     indexerId?: number;
     indexer?: string;
@@ -27,7 +28,7 @@ type RawRelease = {
     seeders?: number;
     age?: number;
     quality?: { quality?: { name?: string } };
-    languages?: RawLanguage[];
+    languages?: RawLanguage[] | null;
     protocol?: string;
     rejected?: boolean;
     rejections?: string[];
@@ -126,25 +127,35 @@ async function readReleases(http: ServiceHttp, service: string, query: string): 
             (r): r is RawRelease & { guid: string; indexerId: number } =>
                 typeof r.guid === 'string' && typeof r.indexerId === 'number'
         )
-        .map(r => ({
-            service,
-            // Not fenced: a future grab tool needs this verbatim (its
-            // own type comment says as much), but it is still an indexer-chosen
-            // string, stripped of the code points that let one render as
-            // something it is not.
-            guid: sanitizeGuid(r.guid),
-            indexerId: r.indexerId,
-            indexer: fence(r.indexer ?? '', 'indexer'),
-            title: fence(r.title ?? '', 'title'),
-            ...(r.size === undefined ? {} : { sizeBytes: r.size }),
-            ...(r.seeders === undefined ? {} : { seeders: r.seeders }),
-            ...(r.age === undefined ? {} : { age: r.age }),
-            ...(r.quality?.quality?.name === undefined ? {} : { quality: r.quality.quality.name }),
-            ...(r.languages?.[0]?.name === undefined ? {} : { language: r.languages[0].name }),
-            ...(r.protocol === undefined ? {} : { protocol: protocolName(r.protocol) }),
-            rejected: r.rejected ?? false,
-            rejections: (r.rejections ?? []).map(reason => fence(reason, 'rejection'))
-        }));
+        .map(r => {
+            const languages = [
+                ...new Set(
+                    (r.languages ?? [])
+                        .map(l => (typeof l?.name === 'string' ? l.name.trim() : ''))
+                        .filter(name => name !== '')
+                )
+            ];
+            return {
+                service,
+                // Not fenced: a future grab tool needs this verbatim (its
+                // own type comment says as much), but it is still an indexer-chosen
+                // string, stripped of the code points that let one render as
+                // something it is not.
+                guid: sanitizeGuid(r.guid),
+                indexerId: r.indexerId,
+                indexer: fence(r.indexer ?? '', 'indexer'),
+                title: fence(r.title ?? '', 'title'),
+                ...(r.size === undefined ? {} : { sizeBytes: r.size }),
+                ...(r.seeders === undefined ? {} : { seeders: r.seeders }),
+                ...(r.age === undefined ? {} : { age: r.age }),
+                ...(r.quality?.quality?.name === undefined ? {} : { quality: r.quality.quality.name }),
+                ...(languages.length === 0 ? {} : { language: languages[0], languages }),
+                ...(r.protocol === undefined ? {} : { protocol: protocolName(r.protocol) }),
+                ...readFileFormats(service, r),
+                rejected: r.rejected ?? false,
+                rejections: (r.rejections ?? []).map(reason => fence(reason, 'rejection'))
+            };
+        });
 }
 
 /**
