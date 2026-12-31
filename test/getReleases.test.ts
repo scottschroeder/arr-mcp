@@ -22,6 +22,9 @@ const RADARR_RELEASES = [
         indexer: 'Indexer 1 (Prowlarr)',
         title: 'Some.Movie.2024.WEBDL-1080p',
         quality: { quality: { name: 'WEBDL-1080p' } },
+        languages: [{ id: 1, name: 'English' }, { id: 2, name: 'French' }],
+        customFormats: [{ id: 1, name: 'HDR10' }, { id: 2, name: 'WEB-DL' }],
+        customFormatScore: 100,
         rejected: true,
         rejections: ['Existing file on disk has a equal or higher Custom Format score: 383680']
     }
@@ -33,6 +36,9 @@ const SONARR_RELEASES = [
         indexerId: 28,
         indexer: 'Indexer 1 (Prowlarr)',
         title: 'Some.Series.S01.WEBDL-1080p',
+        languages: [{ id: 4, name: 'German' }, { id: 1, name: 'English' }],
+        customFormats: [{ id: 4, name: 'HDR10' }],
+        customFormatScore: 50,
         rejected: false,
         rejections: []
     }
@@ -117,12 +123,18 @@ describe('get_releases', () => {
         expect(Object.keys(result.items[0] ?? {}).sort()).toEqual(['indexer', 'quality', 'rejected', 'service', 'title']);
     });
 
-    it('trims guid, indexerId and rejections below detail: full', async () => {
+    it('trims guid, indexerId, rejections, customFormats and customFormatScore below detail: full while keeping languages', async () => {
         const result = await buildGetReleases([radarr()], { ...opts, service: 'radarr', id: '340', detail: 'standard' });
         expect(result.items[0]).not.toHaveProperty('guid');
         expect(result.items[0]).not.toHaveProperty('indexerId');
         expect(result.items[0]).not.toHaveProperty('rejections');
-        expect(result.items[0]).toMatchObject({ rejected: true });
+        expect(result.items[0]).not.toHaveProperty('customFormats');
+        expect(result.items[0]).not.toHaveProperty('customFormatScore');
+        expect(result.items[0]).toMatchObject({
+            rejected: true,
+            language: 'English',
+            languages: ['English', 'French']
+        });
     });
 
     it('passes an episode through as a single-episode search', async () => {
@@ -132,13 +144,23 @@ describe('get_releases', () => {
         );
         const result = await buildGetReleases([one], { ...opts, service: 'sonarr', id: '15', episode: '901' });
         expect(result.total).toBe(1);
+        expect(result.items[0]).toMatchObject({
+            language: 'German',
+            languages: ['German', 'English'],
+            customFormats: '<<untrusted:sonarr.customFormats>>HDR10<</>>',
+            customFormatScore: 50
+        });
     });
 
-    it('keeps guid, indexerId and rejections at detail: full', async () => {
+    it('keeps guid, indexerId, rejections, customFormats, customFormatScore and full languages at detail: full', async () => {
         const result = await buildGetReleases([radarr()], { ...opts, service: 'radarr', id: '340', detail: 'full' });
         expect(result.items[0]?.guid).toBe('https://indexer.example.test/details/1e569eaf');
         expect(result.items[0]?.indexerId).toBe(18);
         expect(result.items[0]?.rejections?.[0]).toContain('equal or higher Custom Format score');
+        expect(result.items[0]?.customFormats).toBe('<<untrusted:radarr.customFormats>>HDR10, WEB-DL<</>>');
+        expect(result.items[0]?.customFormatScore).toBe(100);
+        expect(result.items[0]?.language).toBe('English');
+        expect(result.items[0]?.languages).toEqual(['English', 'French']);
     });
 
     // `full` is documented as intentionally the biggest response on the

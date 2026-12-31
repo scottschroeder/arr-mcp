@@ -1,0 +1,262 @@
+[
+  {
+    "guid": "sonarr-guid-1",
+    "quality": {
+      "quality": {
+        "id": 3,
+        "name": "WEBDL-1080p",
+        "source": "web",
+        "resolution": 1080
+      },
+      "revision": {
+        "version": 1,
+        "real": 0,
+        "isRepack": false
+      }
+    },
+    "qualityWeight": 0,
+    "age": 10,
+    "ageHours": 240.5,
+    "ageMinutes": 14430.5,
+    "size": 1000000000,
+    "indexerId": 101,
+    "indexer": "Indexer 1 (Prowlarr)",
+    "releaseGroup": "Group1",
+    "releaseHash": "",
+    "title": "Example.Series.S01E01.1080p.WEB-DL-Group1",
+    "fullSeason": false,
+    "sceneSource": false,
+    "seasonNumber": 1,
+    "languages": [
+      {
+        "id": 1,
+        "name": "English"
+      },
+      {
+        "id": 2,
+        "name": "French"
+      }
+    ],
+    "languageWeight": 0,
+    "seriesTitle": "Example Series",
+    "episodeNumbers": [
+      1
+    ],
+    "absoluteEpisodeNumbers": [],
+    "mappedSeasonNumber": 1,
+    "mappedEpisodeNumbers": [
+      1
+    ],
+    "mappedAbsoluteEpisodeNumbers": [],
+    "mappedSeriesId": 15,
+    "mappedEpisodeInfo": [
+      {
+        "id": 1001,
+        "seasonNumber": 1,
+        "episodeNumber": 1,
+        "title": "Episode 1"
+      }
+    ],
+    "approved": true,
+    "temporarilyRejected": false,
+    "rejected": false,
+    "tvdbId": 100015,
+    "tvRageId": 0,
+    "rejections": [],
+    "publishDate": "2024-01-01T00:00:00Z",
+    "commentUrl": "https://indexer.example.test/",
+    "downloadUrl": "https://indexer.example.test/",
+    "infoUrl": "https://indexer.example.test/",
+    "episodeRequested": true,
+    "downloadAllowed": true,
+    "releaseWeight": 0,
+    "customFormats": [
+      {
+        "id": 1,
+        "name": "HDR10"
+      },
+      {
+        "id": 2,
+        "name": "WEB-DL"
+      }
+    ],
+    "customFormatScore": 100,
+    "magnetUrl": "https://indexer.example.test/",
+    "infoHash": "",
+    "seeders": 5,
+    "leechers": 1,
+    "protocol": "torrent",
+    "indexerFlags": 0,
+    "isDaily": false,
+    "isAbsoluteNumbering": false,
+    "isPossibleSpecialEpisode": false,
+    "special": false
+  },
+  {
+    "guid": "sonarr-guid-2",
+    "quality": {
+      "quality": {
+        "id": 3,
+        "name": "WEBDL-1080p",
+        "source": "web",
+        "resolution": 1080
+      },
+      "revision": {
+        "version": 1,
+        "real": 0,
+        "isRepack": false
+      }
+    },
+    "qualityWeight": 1,
+    "age": 20,
+    "ageHours": 481,
+    "ageMinutes": 28861,
+    "size": 2000000000,
+    "indexerId": 102,
+    "indexer": "Indexer 2 (Prowlarr)",
+    "releaseGroup": "Group2",
+    "releaseHash": "",
+    "title": "Example.Series.S01E01.1080p.WEB-DL-Group2",
+    "fullSeason": false,
+    "sceneSource": false,
+    "seasonNumber": 1,
+    "languages": [
+      {
+        "id": 1,
+        "name": "English"
+      }
+    ],
+    "languageWeight": 0,
+    "seriesTitle": "Example Series",
+    "episodeNumbers": [
+      1
+    ],
+    "absoluteEpisodeNumbers": [],
+    "mappedSeasonNumber": 1,
+    "mappedEpisodeNumbers": [
+      1
+    ],
+    "mappedAbsoluteEpisodeNumbers": [],
+    "mappedSeriesId": 15,
+    "mappedEpisodeInfo": [
+      {
+        "id": 1001,
+        "seasonNumber": 1,
+        "episodeNumber": 1,
+        "title": "Episode 1"
+      }
+    ],
+    "approved": false,
+    "temporarilyRejected": false,
+    "rejected": true,
+    "tvdbId": 100015,
+    "tvRageId": 0,
+    "rejections": [
+      "Existing file meets cutoff: WEBDL-1080p"
+    ],
+    "publishDate": "2024-01-02T00:00:00Z",
+    "commentUrl": "https://indexer.example.test/",
+    "downloadUrl": "https://indexer.example.test/",
+    "infoUrl": "https://indexer.example.test/",
+    "episodeRequested": true,
+    "downloadAllowed": true,
+    "releaseWeight": 1,
+    "customFormats": [],
+    "customFormatScore": 0,
+    "magnetUrl": "https://indexer.example.test/",
+    "infoHash": "",
+    "seeders": 10,
+    "leechers": 2,
+    "protocol": "torrent",
+    "indexerFlags": 0,
+    "isDaily": false,
+    "isAbsoluteNumbering": false,
+    "isPossibleSpecialEpisode": false,
+    "special": false
+  },
+  {
+    "guid": "sonarr-guid-3",
+    "quality": {
+      "quality": {
+        "id": 3,
+        "name": "WEBDL-1080p",
+        "source": "web",
+        "resolution": 1080
+      },
+      "revision": {
+        "version": 1,
+        "real": 0,
+        "isRepack": false
+      }
+    },
+    "qualityWeight": 2,
+    "age": 30,
+    "ageHours": 721.5,
+    "ageMinutes": 43291.5,
+    "size": 3000000000,
+    "indexerId": 103,
+    "indexer": "Indexer 3 (Prowlarr)",
+    "releaseGroup": "Group3",
+    "releaseHash": "",
+    "title": "Example.Series.S01E01.1080p.WEB-DL-Group3",
+    "fullSeason": false,
+    "sceneSource": false,
+    "seasonNumber": 1,
+    "languages": [
+      {
+        "id": 1,
+        "name": "English"
+      }
+    ],
+    "languageWeight": 0,
+    "seriesTitle": "Example Series",
+    "episodeNumbers": [
+      1
+    ],
+    "absoluteEpisodeNumbers": [],
+    "mappedSeasonNumber": 1,
+    "mappedEpisodeNumbers": [
+      1
+    ],
+    "mappedAbsoluteEpisodeNumbers": [],
+    "mappedSeriesId": 15,
+    "mappedEpisodeInfo": [
+      {
+        "id": 1001,
+        "seasonNumber": 1,
+        "episodeNumber": 1,
+        "title": "Episode 1"
+      }
+    ],
+    "approved": true,
+    "temporarilyRejected": false,
+    "rejected": false,
+    "tvdbId": 100015,
+    "tvRageId": 0,
+    "rejections": [],
+    "publishDate": "2024-01-03T00:00:00Z",
+    "commentUrl": "https://indexer.example.test/",
+    "downloadUrl": "https://indexer.example.test/",
+    "infoUrl": "https://indexer.example.test/",
+    "episodeRequested": true,
+    "downloadAllowed": true,
+    "releaseWeight": 2,
+    "customFormats": [
+      {
+        "id": 3,
+        "name": "LQ"
+      }
+    ],
+    "customFormatScore": -100,
+    "magnetUrl": "https://indexer.example.test/",
+    "infoHash": "",
+    "seeders": 15,
+    "leechers": 3,
+    "protocol": "torrent",
+    "indexerFlags": 0,
+    "isDaily": false,
+    "isAbsoluteNumbering": false,
+    "isPossibleSpecialEpisode": false,
+    "special": false
+  }
+]
